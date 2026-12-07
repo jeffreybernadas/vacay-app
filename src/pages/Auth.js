@@ -3,16 +3,17 @@ import { useForm, useToggle, upperFirst } from '@mantine/hooks';
 import {
     TextInput, PasswordInput, Text, Paper, Group, Button, Divider,
     Anchor, createStyles, Container, Textarea, NumberInput,
-    useMantineTheme, Image, Loader, Space
+    useMantineTheme, Image, Loader, Space, Alert
 } from '@mantine/core';
 import { Dropzone, IMAGE_MIME_TYPE } from '@mantine/dropzone';
-import { BrandGithub, BrandGoogle, Photo, Upload, X } from 'tabler-icons-react';
+import { AlertCircle, BrandGithub, BrandGoogle, Photo, Upload, X } from 'tabler-icons-react';
 import { showNotification } from '@mantine/notifications';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import Helmet from 'react-helmet'
 
 import { register, login, authReset } from '../features/auth/authSlice';
+import { AUTH_DISABLED, AUTH_DISABLED_MESSAGE } from '../utilities';
 
 const useStyles = createStyles((theme) => ({
     paper: {
@@ -158,6 +159,7 @@ export default function Auth() {
 
     const handleSubmit = async (e) => {
         e.preventDefault()
+        if (AUTH_DISABLED) return
 
         if (!validateEmail(form.values.email)) {
             showNotification({
@@ -244,8 +246,14 @@ export default function Auth() {
                     Welcome to <span className={classes.title}>Vacay</span>, {type} with
                 </Text>
 
+                {AUTH_DISABLED &&
+                    <Alert icon={<AlertCircle size={16} />} title={AUTH_DISABLED_MESSAGE} color="gray" mt="md">
+                        You can still browse listings, the map, profiles and reviews.
+                    </Alert>
+                }
+
                 <div className={classes.oauth}>
-                    <Button className={classes.oauthBtn} leftIcon={<BrandGoogle size={14} />} onClick={googleLogin}> Continue with Google</Button>
+                    <Button className={classes.oauthBtn} leftIcon={<BrandGoogle size={14} />} onClick={googleLogin} disabled={AUTH_DISABLED}> Continue with Google</Button>
                     <Space w="sm" />
                     <Button className={classes.oauthBtn}
                         sx={(theme) => ({
@@ -256,7 +264,8 @@ export default function Auth() {
                             },
                         })}
                         leftIcon={<BrandGithub size={14} />}
-                        onClick={githubLogin}>Login with Github
+                        onClick={githubLogin}
+                        disabled={AUTH_DISABLED}>Login with Github
                     </Button>
                 </div>
                 <Divider label="Or continue with email" labelPosition="center" my="lg" />
@@ -303,6 +312,7 @@ export default function Auth() {
                                 accept={IMAGE_MIME_TYPE}
                                 multiple={false}
                                 loading={imgUploading}
+                                disabled={AUTH_DISABLED}
                             >
                                 {(status) => dropzoneChildren(status, imgArray, theme)}
                             </Dropzone>
@@ -315,7 +325,7 @@ export default function Auth() {
                                 ? 'Already have an account? Login'
                                 : "Don't have an account? Register"}
                         </Anchor>
-                        <Button type="submit" disabled={isLoading}>{isLoading ? <Loader color="white" size="sm" /> : upperFirst(type)}</Button>
+                        <Button type="submit" disabled={isLoading || AUTH_DISABLED}>{isLoading ? <Loader color="white" size="sm" /> : upperFirst(type)}</Button>
                     </Group>
                 </form>
             </Container>

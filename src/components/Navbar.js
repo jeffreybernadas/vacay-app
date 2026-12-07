@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { createStyles, Header, Container, Group, Burger, Paper, Transition, Anchor, MediaQuery, useMantineTheme } from '@mantine/core';
+import { createStyles, Header, Container, Group, Burger, Paper, Transition, Anchor, MediaQuery, Tooltip, useMantineTheme } from '@mantine/core';
 import { useBooleanToggle } from '@mantine/hooks';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
 import { LightDarkButton, VacayLogo, ProfileMenu } from '.';
+import { AUTH_DISABLED, AUTH_DISABLED_MESSAGE } from '../utilities';
 
 const HEADER_HEIGHT = 60;
 
@@ -136,21 +137,32 @@ export default function Navbar({ setOpenedDashboard, openedDashboard, dashboard 
 
     const { user } = useSelector(state => state.auth)
 
-    const items = links.map((link) => (
-        <Anchor
-            key={link.label}
-            style={{ textDecoration: "none" }}
-            className={cx(classes.link, { [classes.linkActive]: active === link.link })}
-            onClick={(event) => {
-                event.preventDefault();
-                setActive(link.link);
-                toggleOpened(false);
-                navigate(link.link)
-            }}
-        >
-            {link.label}
-        </Anchor >
-    ));
+    const items = links.map((link) => {
+        const isLinkDisabled = AUTH_DISABLED && link.link === "/auth"
+        const item = (
+            <Anchor
+                key={link.label}
+                style={{ textDecoration: "none", ...(isLinkDisabled && { opacity: 0.5, cursor: "not-allowed" }) }}
+                aria-disabled={isLinkDisabled}
+                className={cx(classes.link, { [classes.linkActive]: active === link.link })}
+                onClick={(event) => {
+                    event.preventDefault();
+                    if (isLinkDisabled) return
+                    setActive(link.link);
+                    toggleOpened(false);
+                    navigate(link.link)
+                }}
+            >
+                {link.label}
+            </Anchor >
+        )
+        return isLinkDisabled ?
+            <Tooltip key={link.label} label={AUTH_DISABLED_MESSAGE} withArrow style={{ display: "block" }}>
+                {item}
+            </Tooltip>
+            :
+            item
+    });
     return (
         <Header height={HEADER_HEIGHT} mb={10} className={classes.root}>
             <Container className={classes.header} size="xl">
