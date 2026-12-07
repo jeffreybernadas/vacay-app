@@ -1,3 +1,7 @@
+// Archive mode: login and sign-up are off unless REACT_APP_AUTH_DISABLED is set to "false"
+export const AUTH_DISABLED = process.env.REACT_APP_AUTH_DISABLED !== 'false'
+export const AUTH_DISABLED_MESSAGE = 'Sign-in is disabled: this project is archived'
+
 export const province = (province) => {
     switch (province) {
         case 'Surigao del Norte':
