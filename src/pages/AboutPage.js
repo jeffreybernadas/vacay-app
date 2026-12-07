@@ -1,12 +1,11 @@
 import React, { useState } from 'react'
-import { createStyles, Paper, Container, Grid, Col, Image, Title, Accordion, Text, SimpleGrid, TextInput, Textarea, Group, Button, Loader } from '@mantine/core'
+import { createStyles, Paper, Container, Grid, Col, Image, Title, Accordion, Text, SimpleGrid, TextInput, Textarea, Group, Button } from '@mantine/core'
 import Helmet from 'react-helmet'
-import { useDispatch, useSelector } from 'react-redux'
 
 import logo from "../images/Logo.png"
 import { showNotification } from '@mantine/notifications'
-import { X } from 'tabler-icons-react'
-import { sendContactMessage } from '../features/contact/contactSlice'
+import { Mail, X } from 'tabler-icons-react'
+import { photoCredits } from '../data/photoCredits'
 
 const useStyles = createStyles((theme) => ({
     paper: {
@@ -103,8 +102,6 @@ const useStyles = createStyles((theme) => ({
 
 export default function AboutPage() {
     const { classes } = useStyles();
-    const dispatch = useDispatch();
-    const { isContactLoading } = useSelector(state => state.contact);
     const [contactMessage, setContactMessage] = useState({
         name: "",
         email: "",
@@ -140,18 +137,33 @@ export default function AboutPage() {
             })
         }
 
-        // dispatch goes here and .then to empty fields
-        dispatch(sendContactMessage(contactMessage)).then(() => {
-            setContactMessage({
-                name: "",
-                email: "",
-                subject: "",
-                message: ""
+        const contactEmail = process.env.REACT_APP_CONTACT_EMAIL
+        if (!contactEmail) {
+            return showNotification({
+                title: 'Uhuh! Something went wrong',
+                message: "Contact email is not set. Please try again later.",
+                autoClose: 5000,
+                color: "red",
+                icon: <X />
             })
+        }
+
+        const body = `Name: ${contactMessage.name}\nEmail: ${contactMessage.email}\n\n${contactMessage.message}`
+        window.location.href = `mailto:${contactEmail}?subject=${encodeURIComponent(contactMessage.subject)}&body=${encodeURIComponent(body)}`
+
+        showNotification({
+            title: 'Opening your email app',
+            message: 'Send the email from there to reach us.',
+            autoClose: 5000,
+            icon: <Mail />
+        })
+        setContactMessage({
+            name: "",
+            email: "",
+            subject: "",
+            message: ""
         })
     }
-
-    console.log(isContactLoading)
 
     return (
         <Paper radius={0} className={classes.paper}>
@@ -230,12 +242,34 @@ export default function AboutPage() {
 
                             <Group position="right" mt="md">
                                 <Button type="submit" className={classes.control}>
-                                    {isContactLoading ? <Loader color="white" size="sm" /> : "Send Message"}
+                                    Send Message
                                 </Button>
                             </Group>
                         </div>
                     </form>
                 </div>
+
+                <Container size="lg" mt='xl'>
+                    <Accordion iconPosition="right">
+                        <Accordion.Item label="Photo credits" className={classes.item}>
+                            <Text size="sm" mb="sm">
+                                The demo listings use photos from Wikimedia Commons. They were resized, and some were cropped, for this site.
+                            </Text>
+                            {photoCredits.map((group) => (
+                                <div key={group.listing} style={{ marginBottom: 10 }}>
+                                    <Text size="sm" weight={500}>{group.listing}</Text>
+                                    {group.photos.map((photo) => (
+                                        <Text size="xs" key={photo.source}>
+                                            <a className={classes.h1} href={photo.source} target="_blank" rel="noreferrer">{photo.title}</a>
+                                            {` by ${photo.author}, `}
+                                            <a className={classes.h1} href={photo.licenseUrl} target="_blank" rel="noreferrer">{photo.license}</a>
+                                        </Text>
+                                    ))}
+                                </div>
+                            ))}
+                        </Accordion.Item>
+                    </Accordion>
+                </Container>
             </Container>
         </Paper >
     )
